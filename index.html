@@ -1,0 +1,140 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>Food Spoilage Detection System</title>
+    <script src="https://cdn.socket.io/4.7.2/socket.io.min.js"></script>
+    <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;700&family=Inter:wght@400;600&display=swap" rel="stylesheet">
+    
+    <style>
+        :root {
+            --background: #0d1117;
+            --card: #161b22;
+            --primary: #22d3ee; /* Cyan */
+            --danger: #ef4444;
+            --success: #22c55e;
+            --border: #30363d;
+        }
+
+        body {
+            background-color: var(--background);
+            color: #e6edf3;
+            font-family: 'Inter', sans-serif;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            height: 100vh;
+            margin: 0;
+            overflow: hidden;
+        }
+
+        .dashboard {
+            background: var(--card);
+            border: 1px solid var(--border);
+            border-radius: 12px;
+            padding: 2.5rem;
+            width: 400px;
+            box-shadow: 0 20px 50px rgba(0,0,0,0.6);
+            text-align: center;
+        }
+
+        .header {
+            font-family: 'JetBrains Mono', monospace;
+            text-transform: uppercase;
+            letter-spacing: 2px;
+            color: var(--primary);
+            font-size: 0.9rem;
+            margin-bottom: 1.5rem;
+        }
+
+        .value-container {
+            font-family: 'JetBrains Mono', monospace;
+            font-size: 5rem;
+            font-weight: 700;
+            margin: 1rem 0;
+            text-shadow: 0 0 20px rgba(34, 211, 238, 0.3);
+            color: var(--primary);
+        }
+
+        .unit { font-size: 1.5rem; color: #8b949e; margin-left: 5px; }
+
+        .gauge-outline {
+            background: #21262d;
+            height: 8px;
+            border-radius: 4px;
+            margin: 2rem 0;
+            position: relative;
+            overflow: hidden;
+        }
+
+        #gauge-fill {
+            height: 100%;
+            width: 0%;
+            background: var(--primary);
+            box-shadow: 0 0 15px var(--primary);
+            transition: width 0.4s cubic-bezier(0.17, 0.67, 0.83, 0.67);
+        }
+
+        .status-badge {
+            font-family: 'JetBrains Mono', monospace;
+            padding: 8px 16px;
+            border-radius: 4px;
+            font-size: 0.8rem;
+            border: 1px solid var(--border);
+            display: inline-block;
+            transition: 0.3s;
+        }
+
+        .status-fresh { color: var(--success); border-color: var(--success); box-shadow: 0 0 10px rgba(34, 197, 94, 0.2); }
+        .status-danger { color: var(--danger); border-color: var(--danger); box-shadow: 0 0 10px rgba(239, 68, 68, 0.2); animation: pulse 1s infinite; }
+
+        @keyframes pulse { 50% { opacity: 0.6; } }
+    </style>
+</head>
+<body>
+
+    <div class="dashboard">
+        <div class="header">Lab Monitor // System Active</div>
+        <div class="value-container">
+            <span id="number">000</span><span class="unit">ppm</span>
+        </div>
+        
+        <div class="gauge-outline">
+            <div id="gauge-fill"></div>
+        </div>
+
+        <div id="status" class="status-badge status-fresh">Status: Nominal / Fresh</div>
+    </div>
+
+    <script>
+        const socket = io('http://localhost:3000');
+        const numDisplay = document.getElementById('number');
+        const fill = document.getElementById('gauge-fill');
+        const status = document.getElementById('status');
+
+        socket.on('sensorData', (data) => {
+            const val = parseInt(data);
+            numDisplay.innerText = data.toString().padStart(3, '0');
+            
+            // Percentage logic for bar
+            const percent = Math.min((val / 800) * 100, 100);
+            fill.style.width = percent + "%";
+
+            // Industrial Logic
+            if(val > 450) {
+                fill.style.background = "var(--danger)";
+                fill.style.boxShadow = "0 0 15px var(--danger)";
+                status.innerText = "Alert: Spoilage Detected";
+                status.className = "status-badge status-danger";
+                numDisplay.style.color = "var(--danger)";
+            } else {
+                fill.style.background = "var(--primary)";
+                fill.style.boxShadow = "0 0 15px var(--primary)";
+                status.innerText = "Status: Nominal / Fresh";
+                status.className = "status-badge status-fresh";
+                numDisplay.style.color = "var(--primary)";
+            }
+        });
+    </script>
+</body>
+</html>
